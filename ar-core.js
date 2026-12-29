@@ -28,7 +28,11 @@ const doble=im=>{const w=im.width,h=im.height,W=w*2,H=h*2,d=new Uint8ClampedArra
 function detect(im,jsQR,esc){const jm=esc==2?doble(im):im,q=jsQR(jm.data,jm.width,jm.height,{inversionAttempts:'dontInvert'});if(!q)return null;const o=decode(q.data);if(!o)return{ajeno:q.data};
  // centros de los 3 patrones -> esquinas aproximadas del marco (afín)
  const l=q.location,z=p=>({x:p.x/(esc||1),y:p.y/(esc||1)}),a=z(l.topLeftFinderPattern),b=z(l.topRightFinderPattern),c=z(l.bottomLeftFinderPattern),h=QR/2-3.5*QR/(17+4*(q.version||1)),k=(o.lado/2)/h,m=[(b.x+c.x)/2,(b.y+c.y)/2],X=[(b.x-a.x)/2,(b.y-a.y)/2],Y=[(a.x-c.x)/2,(a.y-c.y)/2];
- const g=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([i,j])=>[m[0]+k*(i*X[0]+j*Y[0]),m[1]+k*(i*X[1]+j*Y[1])]);const f=marco(im,g);return f?{o,c:f.map(p=>[p[0],p[1]]),err:f.err}:{o,c:null}}
+ const g=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([i,j])=>[m[0]+k*(i*X[0]+j*Y[0]),m[1]+k*(i*X[1]+j*Y[1])]);const f=marco(im,g);if(f)return{o,c:f.map(p=>[p[0],p[1]]),err:f.err};
+ // marco tapado o cortado: se deduce de las esquinas del propio QR (menos preciso)
+ return{o,c:deQR([l.topLeftCorner,l.topRightCorner,l.bottomRightCorner,l.bottomLeftCorner].map(p=>{const q=z(p);return[q.x,q.y]}),o.lado/QR),sin:true}}
+// amplía un cuadrado visto en perspectiva k veces desde su centro
+function deQR(P,k){const[a,b,c,d]=P,sx=a[0]-b[0]+c[0]-d[0],sy=a[1]-b[1]+c[1]-d[1],x1=b[0]-c[0],x2=d[0]-c[0],y1=b[1]-c[1],y2=d[1]-c[1],D=x1*y2-x2*y1,g=(sx*y2-x2*sy)/D,h=(x1*sy-sx*y1)/D,t=(k-1)/2,f=(u,v)=>{const w=g*u+h*v+1;return[((b[0]-a[0]+g*b[0])*u+(d[0]-a[0]+h*d[0])*v+a[0])/w,((b[1]-a[1]+g*b[1])*u+(d[1]-a[1]+h*d[1])*v+a[1])/w]};return[f(-t,-t),f(1+t,-t),f(1+t,1+t),f(-t,1+t)]}
 // ---- pose. Cámara: x derecha, y arriba, mira hacia -z (como three.js). Matrices 3x3 por filas.
 const mul=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j])),ap=(A,v)=>A.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]),tr=A=>[0,1,2].map(i=>[A[0][i],A[1][i],A[2][i]]);
 const Rz=a=>{const c=Math.cos(a),s=Math.sin(a);return[[c,-s,0],[s,c,0],[0,0,1]]};
@@ -74,6 +78,6 @@ function pdf(hojas,qrcode){const mm=72/25.4,ob=[],add=s=>ob.push(s),t=s=>s.repla
   c+=`.8 w ${x0} ${14*mm} m ${x0+100*mm} ${14*mm} l S ${x0} ${12*mm} m ${x0} ${16*mm} l S ${x0+100*mm} ${12*mm} m ${x0+100*mm} ${16*mm} l S\n`;T('Escanea este código con la cámara del celular para ver el acero de esta zona.',x0,24*mm,12,1);T('Imprime al 100%. Esta línea debe medir 10.0 cm y el marco negro 19.0 cm.',x0,8*mm,10);T(encode(h.o),x0+132*mm,14*mm,10);
   add(`<</Length ${c.length}>>stream\n${c}endstream`);add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W.toFixed(2)} ${H.toFixed(2)}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${ob.length} 0 R>>`);pg.push(ob.length)}
  ob[1]=`<</Type/Pages/Count ${pg.length}/Kids[${pg.map(p=>p+' 0 R').join(' ')}]>>`;let s='%PDF-1.4\n';const o=[];ob.forEach((b,i)=>{o.push(s.length);s+=`${i+1} 0 obj\n${b}\nendobj\n`});const x=s.length;s+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n`+o.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${ob.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++){const k=s.charCodeAt(i);u[i]=k<256?k:63}return u}
-G.ARC={qr,me12,URLV,calibrar,pose,seguir,proy,giro,LADO,QR,MOD,encode,decode,ejes,esquinas,detect,marco,resolver,posicion,plano,sensor,mul,ap,tr,Rz,pdf};
+G.ARC={deQR,qr,me12,URLV,calibrar,pose,seguir,proy,giro,LADO,QR,MOD,encode,decode,ejes,esquinas,detect,marco,resolver,posicion,plano,sensor,mul,ap,tr,Rz,pdf};
 })(typeof self!='undefined'?self:globalThis);
 if(typeof module!='undefined')module.exports=globalThis.ARC;
