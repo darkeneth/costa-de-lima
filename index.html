@@ -19,6 +19,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
 #inf ul{max-height:150px;overflow:auto;font-size:13px;margin:6px 0}#inf button{margin-top:6px}#dl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}#dl span{display:inline-flex;align-items:center;gap:6px}#dl i{width:14px;height:14px;border-radius:3px}.r{display:grid;grid-template-columns:1fr 1fr;gap:8px}.r label{font-size:13px;color:var(--mut)}select{width:100%;padding:0 8px}
 .c{display:grid;grid-template-columns:20px 16px 1fr auto;gap:8px;align-items:center;min-height:32px;cursor:pointer}.c i{width:16px;height:16px;border-radius:3px}.c input{width:18px;height:18px;margin:0;accent-color:var(--ac)}.c span:last-child{font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px}
 input[type=range]{width:100%;accent-color:var(--ac);height:32px}ul{margin:0;padding-left:18px;font-size:14px}li{margin-bottom:6px}
+#inf .bq button{padding:0 10px}
 #ld{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;pointer-events:none}
 @media(max-width:760px){body{grid-template-columns:none;grid-template-rows:58dvh minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--ln)}#bar button{padding:0 10px}}
 </style></head><body>
@@ -31,7 +32,8 @@ input[type=range]{width:100%;accent-color:var(--ac);height:32px}ul{margin:0;padd
 <h2>Acero de refuerzo</h2><p><button id="ac" aria-pressed="false">Mostrar acero</button> <button id="cc" aria-pressed="true">Concreto</button></p>
 <div id="as" hidden><p class="m" id="at"></p><div id="at2"></div><p class="m" style="margin:10px 0 4px">Color por diámetro</p><div id="dl"></div></div>
 <h2>Ver en la obra</h2><p class="m">Pega un QR en el nivel, abre la cámara y verás el acero a través del concreto.</p><p><button id="cam">Abrir cámara</button></p>
-<p><button id="q12">QR de todos los niveles (placa ME-12)</button></p><p class="m" id="q12m">Uno por nivel, siempre en el muro derecho de la entrada del ascensor.</p>
+<p><button id="qv" aria-pressed="false">Ver dónde va cada QR</button></p><label for="qi">Ir al QR de</label><p><select id="qi" style="width:100%"></select></p>
+<p><button id="q12">Descargar los 22 QR</button></p><p class="m" id="q12m">Uno por nivel, en la placa ME-12: muro derecho de la entrada del ascensor.</p>
 <p class="m" style="margin-bottom:4px">Crear un QR en otro sitio:</p><p><button id="qp" aria-pressed="false">En pared</button> <button id="ql" aria-pressed="false">En losa</button></p>
 <h2>Elementos <span class="m">(m³ netos aprox.)</span></h2><div id="cs"></div>
 <h2>Por confirmar en planos</h2><ul>
@@ -71,7 +73,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:32px}ul{margin:0;padd
 <h2>Simplificado</h2><ul><li>Acero: no dibuja empalmes ni ganchos de estribo. En vigas, la posición a lo largo y en altura sale de la elevación; el reparto a lo ancho es parejo. Las viguetas van cada 0.40 desde el borde del paño.</li><li>El modelo ayuda a ubicar y contar. Para dar conformidad en obra manda el plano aprobado.</li><li>Losa aligerada: se ve como bloque, pero su m³ es neto (losa superior de 0.06 o 0.07 y viguetas de 0.10 cada 0.40). No separa dobles viguetas.</li><li>Escaleras de los dúplex: un tramo recto, sin el giro de arranque.</li></ul></aside>
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
-<script src="qrgen.js"></script><script src="ar-core.js?v=3"></script><script src="ar.js?v=3"></script>
+<script src="qrgen.js"></script><script src="ar-core.js?v=4"></script><script src="ar.js?v=4"></script><script src="marcas.js?v=4"></script>
 <script>{
 const $=i=>document.getElementById(i),T=THREE;
 const C=[['zap','Zapatas','#8d765f'],['vc','Vigas de cimentación','#6d5b4f'],['pant','Muros pantalla','#6f7d8c'],['col','Columnas','#c4472f'],['muro','Placas y muros','#a9b0b6'],['viga','Vigas','#3f7f9c'],['chata','Vigas chatas','#7fb0c6'],['lig','Losa aligerada','#ecdca0'],['ens','Ensanches, baños llenos y alas','#e39a4a'],['losa','Losa maciza','#8f938f'],['jard','Jardineras: sardineles y muretes','#5f9a5a'],['rampa','Rampas','#c2a56a'],['esc','Escaleras','#8a5aa8']];
@@ -95,7 +97,8 @@ function build(){for(let n=0;n<N.length;n++)for(const[c,,col]of C){const L=E.fil
  const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(P,3));b.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));
  const m=new T.Mesh(b,new T.MeshLambertMaterial({color:col,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,side:T.DoubleSide})),k=new T.BufferGeometry();k.setAttribute('position',new T.Float32BufferAttribute(K,3));
  const l=new T.LineSegments(k,new T.LineBasicMaterial({color:0x20282a,transparent:true,opacity:.42})),g=new T.Group();g.add(m,l);g.userData={n,c,v:L.reduce((a,e)=>a+vol(e),0),q:L.length};m.userData.id=id;root.add(g);G.push(g)}}
-function upd(){const a=+$('d').value,b=+$('h').value,x=+$('ex').value,t={};let q=0;for(const g of G){const u=g.userData,l=u.n>=a&&u.n<=b;g.visible=l&&on[u.c]&&con;g.position.z=(u.n-a)*x;if(l){t[u.c]=(t[u.c]||0)+u.v}if(g.visible)q+=u.q;
+let corte=null,QM=null;const corta=z=>{corte=z==null?null:{z,k:$('d').value+'-'+$('h').value};upd()};
+function upd(){if(corte&&(corte.k!=$('d').value+'-'+$('h').value||+$('ex').value)){corte=null;QM&&QM.suelta()}R.clippingPlanes=corte?[new T.Plane(new T.Vector3(0,0,-1),corte.z)]:[];QM&&QM.pon();const a=+$('d').value,b=+$('h').value,x=+$('ex').value,t={};let q=0;for(const g of G){const u=g.userData,l=u.n>=a&&u.n<=b;g.visible=l&&on[u.c]&&con;g.position.z=(u.n-a)*x;if(l){t[u.c]=(t[u.c]||0)+u.v}if(g.visible)q+=u.q;
   const m=g.children[0].material,o=ver?.12:tr&&u.c!='col'&&u.c!='viga'&&u.c!='chata'?.22:1;g.children[1].material.opacity=ver?.18:.42;m.transparent=o<1;m.opacity=o;m.depthWrite=o==1;m.needsUpdate=true}
  for(const[c]of C)$('q-'+c).textContent=Math.round(t[c]||0).toLocaleString('es-PE');$('tot').textContent=q.toLocaleString('es-PE')+' elementos visibles de '+E.length.toLocaleString('es-PE')+'. Niveles en metros, NPT de planos.';pick(null);acero();draw()}
 function view(k){const B=new T.Box3();G.forEach(g=>{if(g.visible)B.expandByObject(g)});if(B.isEmpty())return;const c=B.getCenter(new T.Vector3()),r=B.getSize(new T.Vector3()).length()/2,f=Math.min(cam.fov,2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)*180/Math.PI),d=r/Math.sin(f*Math.PI/360)*1.02;
@@ -138,8 +141,9 @@ $('ac').onclick=()=>{ver=!ver;solo=null;$('ac').setAttribute('aria-pressed',ver)
 $('cc').onclick=()=>{con=!con;$('cc').setAttribute('aria-pressed',con);upd()};
 let dn=null;R.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);R.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;const r=R.domElement.getBoundingClientRect(),y=new T.Raycaster();y.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
  if(AR&&AR.modo){const h=y.intersectObjects(G.filter(g=>g.visible).map(g=>g.children[0]),false)[0];if(h)AR.marcar(E[h.object.userData.id[h.faceIndex]],h.point.clone().sub(h.object.parent.position),h.face.normal,h.object.parent);return}
- if(ver){const M=AG.filter(m=>m.isInstancedMesh);if(!M.length)return;for(const[dx,dy]of[[0,0],[3,0],[-3,0],[0,3],[0,-3],[7,0],[-7,0],[0,7],[0,-7]]){y.setFromCamera(new T.Vector2((e.clientX+dx-r.left)/r.width*2-1,1-(e.clientY+dy-r.top)/r.height*2),cam);const k=y.intersectObjects(M,false)[0];if(k){const u=k.object.userData;pickA(u.L[u.id[k.instanceId]],u.n);return}}pick(null);return}
- const h=y.intersectObjects(G.filter(g=>g.visible).map(g=>g.children[0]),false)[0];h?pick(E[h.object.userData.id[h.faceIndex]],h.object.parent):pick(null)});
+ if(QM&&QM.toca(y)){return}
+ if(ver){const M=AG.filter(m=>m.isInstancedMesh);if(!M.length)return;for(const[dx,dy]of[[0,0],[3,0],[-3,0],[0,3],[0,-3],[7,0],[-7,0],[0,7],[0,-7]]){y.setFromCamera(new T.Vector2((e.clientX+dx-r.left)/r.width*2-1,1-(e.clientY+dy-r.top)/r.height*2),cam);const k=y.intersectObjects(M,false).filter(h=>!corte||h.point.z<corte.z)[0];if(k){const u=k.object.userData;pickA(u.L[u.id[k.instanceId]],u.n);return}}pick(null);return}
+ const h=y.intersectObjects(G.filter(g=>g.visible).map(g=>g.children[0]),false).filter(h=>!corte||h.point.z<corte.z)[0];h?pick(E[h.object.userData.id[h.faceIndex]],h.object.parent):pick(null)});
 N.forEach((n,i)=>{for(const s of['d','h'])$(s).add(new Option(n,i))});$('h').value=N.length-1;
 $('cs').innerHTML=C.map(([c,n,k])=>`<label class="c"><input type="checkbox" id="k-${c}" checked><i style="background:${k}"></i><span>${n}</span><span id="q-${c}"></span></label>`).join('');
 C.forEach(([c])=>$('k-'+c).onchange=e=>{on[c]=e.target.checked;upd()});
@@ -149,6 +153,7 @@ $('ex').oninput=upd;$('ex').onchange=()=>view('d3');$('b3').onclick=()=>view('d3
 $('bx').onclick=()=>{tr=!tr;$('bx').setAttribute('aria-pressed',tr);upd()};
 let AR=null;const carga=async L=>{if(!AI)AI=await(await fetch('acero-indice.json')).json();await Promise.all(L.map(async n=>{if(!AC[n]&&AI.f.includes(n))AC[n]=await(await fetch('acero-'+n+'.json')).json()}));return AC};
 let prev=null;const vista=m=>{if(m){if(!prev)prev={...on,_c:con,_v:ver};ver=false;con=true;const oc=m=='pared'?['lig','losa','ens','chata','viga','rampa','jard','esc']:['viga','muro','col','pant'];C.forEach(([c])=>on[c]=!oc.includes(c));if(+$('h').value!=+$('d').value)$('h').value=$('d').value}else if(prev){C.forEach(([c])=>on[c]=prev[c]);con=prev._c;ver=prev._v;prev=null}C.forEach(([c])=>$('k-'+c).checked=on[c]);$('ac').setAttribute('aria-pressed',ver);$('ac').textContent=ver?'Ocultar acero':'Mostrar acero';$('cc').setAttribute('aria-pressed',con);upd();view('d3')};
-AR=initAR({T,N,DC,TX,AT,ty,segs,geo,E:()=>E,carga,fuente:i=>AI.s[i],vista,draw,nivel:n=>{const L=n==6?[5,6]:[n,n];$('d').value=L[0];$('h').value=L[1];upd();view('d3')}});
+AR=initAR({T,N,DC,TX,AT,ty,segs,geo,E:()=>E,carga,fuente:i=>AI.s[i],vista,draw,nivel:(n,o)=>{const q=o&&QM?QM.busca(o):-1;if(q>=0){QM.ir(q);return}const L=n==6?[5,6]:[n,n];$('d').value=L[0];$('h').value=L[1];upd();view('d3')}});
+QM=initQR({solido:()=>{tr=false;$('bx').setAttribute('aria-pressed',false)},T,root,cam,O,draw,corta,baja:AR.baja,todo:()=>{$('d').value=0;$('h').value=N.length-1;ver=false;con=true;$('ac').setAttribute('aria-pressed',false);$('ac').textContent='Mostrar acero';$('cc').setAttribute('aria-pressed',true);$('ex').value=0;if(!tr){tr=true;$('bx').setAttribute('aria-pressed',true)}upd();view('d3')}});
 fetch('modelo.json').then(r=>r.json()).then(j=>{E=j;E.forEach((e,i)=>e.i=i);build();$('ld').remove();bg();size();upd();view('d3');window.__ok=1}).catch(e=>{$('ld').textContent='No se pudo cargar el modelo. Recarga la página.';console.error(e)});
 }</script></body></html>
