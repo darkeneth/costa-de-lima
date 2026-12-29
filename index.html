@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Costa de Lima: visor de estructuras</title><meta name="robots" content="noindex">
+<meta name="claude:search" content="Visor 3D del modelo de estructuras de Costa de Lima, generado desde los planos DWG. Permite girar el edificio, aislar niveles, separar pisos, prender y apagar tipos de elemento y tocar un elemento para ver su sección y nivel. Con la cámara del celular y un código QR pegado en obra muestra el acero sobre la imagen real (realidad aumentada). Visor BIM.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0ee,#15191a);--pan:light-dark(#ffffff,#1e2426);--ink:light-dark(#1b2224,#edf0ee);--mut:light-dark(#586467,#a3afb1);--ln:light-dark(#d3d9d8,#364043);--ac:light-dark(#b8371f,#ff8a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Inter",system-ui,sans-serif;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 320px;overflow:hidden}
+#v{position:relative;overflow:hidden}#v canvas{display:block;touch-action:none}
+aside{background:var(--pan);border-left:1px solid var(--ln);overflow-y:auto;padding:16px}
+h1{font-size:20px;line-height:1.15;margin:0 0 2px}h2{font-size:15px;margin:18px 0 6px}p{margin:0 0 8px}.m{color:var(--mut);font-size:13px}
+button,select{font:inherit;color:var(--ink);background:var(--pan);border:1px solid var(--ln);border-radius:6px;min-height:40px;padding:0 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
+#bar{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;right:12px;pointer-events:none}#bar>*{pointer-events:auto}
+#inf{position:absolute;max-height:46%;overflow:auto;left:12px;bottom:12px;max-width:min(340px,calc(100% - 24px));background:var(--pan);border:1px solid var(--ln);border-radius:8px;padding:10px 14px}
+#inf b{display:block;font-size:16px}
+#inf ul{max-height:150px;overflow:auto;font-size:13px;margin:6px 0}#inf button{margin-top:6px}#dl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}#dl span{display:inline-flex;align-items:center;gap:6px}#dl i{width:14px;height:14px;border-radius:3px}.r{display:grid;grid-template-columns:1fr 1fr;gap:8px}.r label{font-size:13px;color:var(--mut)}select{width:100%;padding:0 8px}
+.c{display:grid;grid-template-columns:20px 16px 1fr auto;gap:8px;align-items:center;min-height:32px;cursor:pointer}.c i{width:16px;height:16px;border-radius:3px}.c input{width:18px;height:18px;margin:0;accent-color:var(--ac)}.c span:last-child{font-variant-numeric:tabular-nums;color:var(--mut);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--ac);height:32px}ul{margin:0;padding-left:18px;font-size:14px}li{margin-bottom:6px}
+#ld{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;pointer-events:none}
+@media(max-width:760px){body{grid-template-columns:none;grid-template-rows:58dvh minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--ln)}#bar button{padding:0 10px}}
+</style></head><body>
+<div id="v"><div id="ld">Cargando modelo…</div><div id="bar"><button id="b3">3D</button><button id="bp">Planta</button><button id="bf">Frente</button><button id="bl">Lateral</button><button id="bx" aria-pressed="false">Transparente</button></div>
+<div id="inf" hidden></div></div>
+<aside><h1>Costa de Lima, estructuras</h1><p class="m" id="tot"></p>
+<h2>Niveles visibles</h2><div class="r"><label>Desde<select id="d"></select></label><label>Hasta<select id="h"></select></label></div>
+<p style="margin-top:8px"><button id="s1">Solo el nivel «Desde»</button> <button id="s2">Todo</button></p>
+<label class="m" for="ex">Separar niveles</label><input type="range" id="ex" min="0" max="6" step="0.1" value="0">
+<h2>Acero de refuerzo</h2><p><button id="ac" aria-pressed="false">Mostrar acero</button> <button id="cc" aria-pressed="true">Concreto</button></p>
+<div id="as" hidden><p class="m" id="at"></p><div id="at2"></div><p class="m" style="margin:10px 0 4px">Color por diámetro</p><div id="dl"></div></div>
+<h2>Ver en la obra</h2><p class="m">Pega un QR en el nivel, abre la cámara y verás el acero a través del concreto.</p><p><button id="cam">Abrir cámara</button></p>
+<p class="m" style="margin-bottom:4px">Crear un QR para pegar:</p><p><button id="qp" aria-pressed="false">En pared</button> <button id="ql" aria-pressed="false">En losa</button></p>
+<h2>Elementos <span class="m">(m³ netos aprox.)</span></h2><div id="cs"></div>
+<h2>Por confirmar en planos</h2><ul>
+<li><b>Acero.</b> ME-2 y ME-2A, pisos 12 a 14, cabeza: el rótulo pide 6ø1"+18ø3/4" (24 barras) y la sección dibuja 16. Puse las 16.</li>
+<li>ME-6, pisos 4 a 11, cabeza: rótulo de 16 barras, sección con 18. Puse 18.</li>
+<li>ME-7, piso 1, cabeza: rótulo de 23 barras, sección con 24. Puse 24.</li>
+<li>ME-13B, núcleo del ala: el rótulo da los pisos 3 y 5 a 7, y no dice nada del 4 ni del 8 al 14. Usé el piso anterior.</li>
+<li>ME-5, pisos 13 a 15: "6ø1"+10ø3/4"(øA)", pero øA marca 6 barras. Tomé øA como las de 1".</li>
+<li>Losas: "2ø5/8"@0.010 c/cara". Lo leí como @0.10.</li>
+<li>VS23-40A y VS23-60 están en planta, pero no en el cuadro de vigas VS. Sin acero.</li>
+<li>VCA-2: el cuadro da fondo a −18.55; el modelo lo tiene a −18.45.</li>
+<li>V-AZ02A: el eje rotulado 05 en su elevación corresponde al 04 por medidas. Usé el 04.</li>
+<li>V-T05, eje 2, techo P8: en planta no dice INV y la elevación la muestra invertida (2do al 9no piso). Usé la planta, que es la revisión más reciente.</li>
+<li>V-T05, V-T06 y V-1506: el título dice 0.55 de ancho y algunas secciones (5I, 6H, 6L) acotan 0.50. Usé 0.55.</li>
+<li>V-207 a V-210 (techo P2): dice 0.25x1.00, en planta miden 0.35 y la sección 7A muestra 0.30 arriba y 0.25 abajo. Usé la sección.</li>
+<li>Techo P1, vigas chatas VS23-40DI del tramo B-C junto al eje 3: dice 0.40, dibujadas de 0.35. Usé 0.35.</li>
+<li>Techo P2, VS23-40 junto al eje 3: dice 0.30x0.23, dibujada de 0.40. Usé 0.40.</li>
+<li>Techo P13, VS23-40 junto al eje 4: dice 0.55x0.23, aunque su nombre es de 0.40. Usé 0.55, como está dibujada.</li>
+<li>V-1501A y V-1502A (techo P15): 0.30x0.70 en planta y 0.30x0.75 en elevación. Usé 0.75.</li>
+<li>Viga eje 4, tramo A-B, techo P13: 0.25x1.00 INV en planta y 0.30x1.50 semi invertida en elevación. Usé la elevación.</li>
+<li>Techo S5 posterior: −12.40 en E-11 y −12.53 en E-10. Usé −12.40.</li>
+<li>Techo S1 delantero: +0.15 y +0.17 en planta; E-02 y la sección CN-3 dicen −0.15. Usé la planta.</li>
+<li>Mezanine S1: −2.60 y −2.75 en E-11; E-02 indica −2.77. Usé E-11.</li>
+<li>Sardinel curvo SJ del patio (techo P1): la sección dice 0.25 de ancho, en planta está dibujado de 0.10. Usé 0.25.</li>
+<li>Borde de jardinera AJ1 (techo P1): la sección muestra un muro de 0.25 debajo de la losa, que no aparece en las plantas. No lo puse.</li>
+<li>Murete del jardín posterior (techo S1): el plano no acota su altura. Medí 0.90 sobre la losa a escala del detalle.</li>
+<li>Piso del sótano 5, tramo C-D, entre x 15.85 y 20.90: el corte RL2 lo muestra bajando, sin dar la pendiente. A escala baja 0.30 m (−15.30 a −15.60).</li>
+<li>Cisterna bajo la rampa C-D del sótano 5: el corte A1 muestra techo plano a −13.85 y en E-11 solo está la rampa. Usé la rampa como techo.</li>
+<li>Placa ME-12 (eje B): la sección de E-05 indica abertura en los pisos 11, 13 y 15, y la elevación solo la muestra en el 11 y el 13. Seguí la elevación.</li>
+<li>Tramo de 1.80 de la placa ME-11: en E-11 aparece desde la planta del techo P10 y la sección lo indica desde el piso 11. Usé pisos 11 a 14.</li>
+<li>Foso de ascensor (SN-2): fondo a −18.62 y losa de 1.00. El corte está en un solo sentido; en el otro usé la misma sobremedida.</li>
+<li>Muro pantalla del eje 1: el título dice e=0.30 y 0.35, y las plantas y el corte SM1 muestran 0.30. Usé 0.30.</li>
+<li>Columnas metálicas CM-1 (0.15x0.20): la planta del techo P14 las arranca donde el cuadro ME-11 indica placa de concreto en el piso 15. Puse la placa.</li>
+<li>V-1506A (0.30x0.45 INV): tiene elevación en E-25, pero no aparece en la planta del techo P15. No la puse.</li>
+<li>Volados macizos de 0.15 hacia los patios: el plano no da su cota. Los puse a ras del piso.</li></ul>
+<h2>Aún no modelado</h2><ul><li>Acero de escaleras, jardineras, foso de ascensor, cimientos corridos, losa de piso, cámaras y muros MC y MI15 de la cisterna, y columnetas CM.</li><li>Acero de V-S101J, V-S104A, V-S102B, V-S102A, V-S100J, V-1506A, V-M06, V-T07A a V-T10A, V-M05 (0.30x0.50) y V-T13 del piso 2 y azotea: no pude ubicar su elevación en planta con seguridad.</li><li>Acero de 20 paños de losa maciza sin malla rotulada (P1, P2, P10, P12 a P15 y mezanine) y de las variantes de mezanine de ME-12 y ME-13.</li><li>Jardineras prefabricadas de fachada (ejes 2 y 5): el detalle remite su ubicación a arquitectura.</li><li>Sobrelosas, y piscina, jardineras y parapetos de la azotea.</li><li>Escalera del local comercial (piso 1 al mezanine) y del mezanine a S1.</li><li>Cercos, parapetos y tabiques (E-09).</li><li>Cámaras de bombeo y canaletas (su altura depende de arquitectura e instalaciones).</li></ul>
+<h2>Simplificado</h2><ul><li>Acero: no dibuja empalmes ni ganchos de estribo. En vigas, la posición a lo largo y en altura sale de la elevación; el reparto a lo ancho es parejo. Las viguetas van cada 0.40 desde el borde del paño.</li><li>El modelo ayuda a ubicar y contar. Para dar conformidad en obra manda el plano aprobado.</li><li>Losa aligerada: se ve como bloque, pero su m³ es neto (losa superior de 0.06 o 0.07 y viguetas de 0.10 cada 0.40). No separa dobles viguetas.</li><li>Escaleras de los dúplex: un tramo recto, sin el giro de arranque.</li></ul></aside>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script src="qrgen.js"></script><script src="ar-core.js"></script><script src="ar.js"></script>
+<script>{
+const $=i=>document.getElementById(i),T=THREE;
+const C=[['zap','Zapatas','#8d765f'],['vc','Vigas de cimentación','#6d5b4f'],['pant','Muros pantalla','#6f7d8c'],['col','Columnas','#c4472f'],['muro','Placas y muros','#a9b0b6'],['viga','Vigas','#3f7f9c'],['chata','Vigas chatas','#7fb0c6'],['lig','Losa aligerada','#ecdca0'],['ens','Ensanches, baños llenos y alas','#e39a4a'],['losa','Losa maciza','#8f938f'],['jard','Jardineras: sardineles y muretes','#5f9a5a'],['rampa','Rampas','#c2a56a'],['esc','Escaleras','#8a5aa8']];
+const N=['Cimentación','Techo S5','Techo S4','Techo S3','Techo S2','Mezanine S1','Techo S1',...Array.from({length:15},(_,i)=>'Techo P'+(i+1)),'Techo azotea','Techo ascensor'];
+const on=Object.fromEntries(C.map(c=>[c[0],true]));let E=[],G=[],sel=null,hl=null,tr=false;
+const v=$('v'),R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));v.prepend(R.domElement);
+const S=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.5,600);cam.up.set(0,0,1);const O=new T.OrbitControls(cam,R.domElement);
+S.add(new T.HemisphereLight(0xffffff,0x8a8f90,.75));const L=new T.DirectionalLight(0xffffff,.6);L.position.set(-30,-50,70);S.add(L);
+const root=new T.Group();S.add(root);const mid=new T.Vector3(19,9.8,14);
+let rq=0;const draw=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;R.render(S,cam)})};O.addEventListener('change',draw);
+const bg=()=>{S.background=new T.Color(getComputedStyle(document.body).backgroundColor);draw()};
+const size=()=>{const w=v.clientWidth,h=v.clientHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();draw()};const ro=new ResizeObserver(size);ro.observe(v);
+new MutationObserver(bg).observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',bg);
+const geo=e=>{const s=new T.Shape(e.p.map(p=>new T.Vector2(...p)));(e.h||[]).forEach(h=>s.holes.push(new T.Path(h.map(p=>new T.Vector2(...p)))));if(e.k=='z'){const g=new T.ExtrudeGeometry(s,{depth:e.z1-e.z0,bevelEnabled:false});g.translate(0,0,e.z0);return g}
+ if(e.k=='x'){const g=new T.ExtrudeGeometry(s,{depth:e.x1-e.x0,bevelEnabled:false});g.applyMatrix4(new T.Matrix4().set(0,0,1,e.x0, 1,0,0,0, 0,1,0,0, 0,0,0,1));return g}
+ const g=new T.ExtrudeGeometry(s,{depth:e.y1-e.y0,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,e.y1,0);return g};
+const area=p=>Math.abs(p.reduce((a,q,i)=>{const r=p[(i+1)%p.length];return a+q[0]*r[1]-r[0]*q[1]},0)/2);
+const vol=e=>(e.nf||1)*(area(e.p)-(e.h||[]).reduce((a,h)=>a+area(h),0))*(e.k=='z'?e.z1-e.z0:(e.k=='x'?e.x1-e.x0:e.y1-e.y0));
+function build(){for(let n=0;n<N.length;n++)for(const[c,,col]of C){const L=E.filter(e=>e.niv==N[n]&&e.cat==c);if(!L.length)continue;
+ const P=[],Nn=[],id=[],K=[];L.forEach(e=>{const g=geo(e),q=g.index?g.toNonIndexed():g,p=q.attributes.position.array;for(const x of p)P.push(x);for(const x of q.attributes.normal.array)Nn.push(x);for(let i=0;i<p.length/9;i++)id.push(e.i);for(const x of new T.EdgesGeometry(g,30).attributes.position.array)K.push(x)});
+ const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(P,3));b.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));
+ const m=new T.Mesh(b,new T.MeshLambertMaterial({color:col,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,side:T.DoubleSide})),k=new T.BufferGeometry();k.setAttribute('position',new T.Float32BufferAttribute(K,3));
+ const l=new T.LineSegments(k,new T.LineBasicMaterial({color:0x20282a,transparent:true,opacity:.42})),g=new T.Group();g.add(m,l);g.userData={n,c,v:L.reduce((a,e)=>a+vol(e),0),q:L.length};m.userData.id=id;root.add(g);G.push(g)}}
+function upd(){const a=+$('d').value,b=+$('h').value,x=+$('ex').value,t={};let q=0;for(const g of G){const u=g.userData,l=u.n>=a&&u.n<=b;g.visible=l&&on[u.c]&&con;g.position.z=(u.n-a)*x;if(l){t[u.c]=(t[u.c]||0)+u.v}if(g.visible)q+=u.q;
+  const m=g.children[0].material,o=ver?.12:tr&&u.c!='col'&&u.c!='viga'&&u.c!='chata'?.22:1;g.children[1].material.opacity=ver?.18:.42;m.transparent=o<1;m.opacity=o;m.depthWrite=o==1;m.needsUpdate=true}
+ for(const[c]of C)$('q-'+c).textContent=Math.round(t[c]||0).toLocaleString('es-PE');$('tot').textContent=q.toLocaleString('es-PE')+' elementos visibles de '+E.length.toLocaleString('es-PE')+'. Niveles en metros, NPT de planos.';pick(null);acero();draw()}
+function view(k){const B=new T.Box3();G.forEach(g=>{if(g.visible)B.expandByObject(g)});if(B.isEmpty())return;const c=B.getCenter(new T.Vector3()),r=B.getSize(new T.Vector3()).length()/2,f=Math.min(cam.fov,2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect)*180/Math.PI),d=r/Math.sin(f*Math.PI/360)*1.02;
+ const w={d3:[-.62,-.72,.42],p:[0,-.001,1],f:[1,0,.02],l:[0,-1,.02]}[k];cam.position.copy(c).add(new T.Vector3(...w).normalize().multiplyScalar(d));O.target.copy(c);O.update();draw()}
+function pick(e,g){if(hl){hl.parent.remove(hl);hl.geometry.dispose();hl=null}$('inf').hidden=!e;if(e){hl=new T.Mesh(geo(e),new T.MeshBasicMaterial({color:0xffc21a,transparent:true,opacity:.75,depthTest:false}));g.add(hl);
+ const f=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(2),z=e.k=='z'?[e.z0,e.z1]:[Math.min(...e.p.map(p=>p[1])),Math.max(...e.p.map(p=>p[1]))];const I=$('inf');I.textContent='';const b=document.createElement('b');b.textContent=e.name;const p=document.createElement('div');p.textContent=[C.find(c=>c[0]==e.cat)[1],e.s,e.niv].filter(Boolean).join(' · ');const q=document.createElement('div');q.className='m';q.textContent=`De ${f(z[0])} a ${f(z[1])} m, ${vol(e).toFixed(2)} m³`;I.append(b,p,q)}draw()}
+// ---- acero
+const DC={6:['6 mm','#8a8f98'],6.35:['1/4"','#6f9a3a'],8:['8 mm','#2f8f6b'],9.525:['3/8"','#2b7fd0'],12:['12 mm','#7a5bd0'],12.7:['1/2"','#9b4fc4'],15.875:['5/8"','#d98a12'],19.05:['3/4"','#e0552b'],25.4:['1"','#c01f45'],35.8:['1 3/8"','#6b1230']};
+const AT=[['plv','Placas: verticales'],['ple','Placas: estribos'],['plh','Placas: horizontales'],['cov','Columnas: longitudinales'],['coe','Columnas: estribos'],['vib','Vigas: longitudinales'],['vis','Vigas: estribos'],['mpb','Muros pantalla'],['lob','Losas'],['cib','Cimentación']];
+const ao=Object.fromEntries(AT.map(a=>[a[0],true]));let AI=null,AC={},AG=[],ver=false,con=true,solo=null,gen=0;
+const ty=g=>({mp:'mpb',lo:'lob',ci:'cib'})[g.c]||g.c+g.t;
+const segs=(g,f)=>{const P=g.p;if(g.t=='v'){for(const q of P)f(q[0],q[1],g.z[0],q[0],q[1],g.z[1]);return}
+ if(g.t=='e'||g.t=='h'){for(const z of g.z)for(let i=1;i<P.length;i++)f(P[i-1][0],P[i-1][1],z,P[i][0],P[i][1],z);return}
+ const[o,a]=g.o;for(const d of o){const x=a==0?d:0,y=a==1?d:0,z=a==2?d:0;for(let i=1;i<P.length;i++)f(P[i-1][0]+x,P[i-1][1]+y,P[i-1][2]+z,P[i][0]+x,P[i][1]+y,P[i][2]+z)}};
+async function acero(){const my=++gen;AG.forEach(m=>{root.remove(m);m.geometry.dispose();m.material.dispose();m.dispose&&m.dispose()});AG=[];$('as').hidden=!ver;if(!ver){draw();return}
+ const a=+$('d').value,b=+$('h').value,x=+$('ex').value;$('at').textContent='Cargando acero…';
+ try{if(!AI)AI=await(await fetch('acero-indice.json')).json();const need=AI.f.filter(n=>n>=a&&n<=b);await Promise.all(need.map(async n=>{if(!AC[n])AC[n]=await(await fetch('acero-'+n+'.json')).json()}));if(my!=gen)return;
+ const fino=need.length<=3||solo,B={};let nb=0,vist={};
+ for(const n of need)for(const g of AC[n]){const k=ty(g);if(solo&&!(solo.n==n&&solo.e==g.e))continue;vist[k]=(vist[k]||0)+g.n;if(!ao[k])continue;nb+=g.n;const q=B[g.d+'|'+n]||(B[g.d+'|'+n]=[]);q.push(g)}
+ const m4=new T.Matrix4(),q4=new T.Quaternion(),up=new T.Vector3(0,1,0),A=new T.Vector3(),D=new T.Vector3(),W=new T.Vector3();
+ for(const k in B){const[d,n]=k.split('|'),col=DC[d][1];let c=0;B[k].forEach(g=>segs(g,()=>c++));
+  if(fino){const r=d/2000,ge=new T.CylinderGeometry(r,r,1,c>60000?4:6,1,true),M=new T.InstancedMesh(ge,new T.MeshLambertMaterial({color:col}),c),id=new Uint32Array(c);let i=0;
+   B[k].forEach((g,gi)=>segs(g,(x0,y0,z0,x1,y1,z1)=>{A.set(x0,y0,z0);D.set(x1-x0,y1-y0,z1-z0);const l=D.length();if(l>1e-6)D.multiplyScalar(1/l);q4.setFromUnitVectors(up,D);W.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m4.compose(W,q4,A.set(1,Math.max(l,.001),1));M.setMatrixAt(i,m4);id[i++]=gi}));
+   M.userData={L:B[k],id,n:+n};M.position.z=(n-a)*x;M.frustumCulled=false;root.add(M);AG.push(M)}
+  else{const P=new Float32Array(c*6);let i=0;B[k].forEach(g=>segs(g,(...s)=>{P.set(s,i);i+=6}));const ge=new T.BufferGeometry();ge.setAttribute('position',new T.BufferAttribute(P,3));const M=new T.LineSegments(ge,new T.LineBasicMaterial({color:col}));M.position.z=(n-a)*x;root.add(M);AG.push(M)}}
+ $('at').textContent=nb.toLocaleString('es-PE')+' barras y estribos visibles'+(solo?' de '+solo.e:'')+'. '+(fino?'Toca una barra para ver su detalle.':'Con más de 3 niveles se ven como líneas; aísla un nivel para tocarlas.');
+ for(const[k]of AT){const s=$('w-'+k);s.textContent=(vist[k]||0).toLocaleString('es-PE');s.parentNode.style.display=vist[k]?'':'none'}
+ }catch(e){$('at').textContent='No se pudo cargar el acero. Recarga la página.';console.error(e)}draw()}
+const TX={v:'Barra vertical',e:'Estribo',h:'Barra horizontal',b:'Barra longitudinal',s:'Estribo'};
+function pickA(g,n){pick(null);const I=$('inf'),el=(t,s,c)=>{const q=document.createElement(t);q.textContent=s;if(c)q.className=c;return q};I.textContent='';I.hidden=false;
+ let sp='';if(g.z&&g.t!='v'&&g.z.length>1){const f=[...new Set(g.z.slice(1).map((z,i)=>(z-g.z[i]).toFixed(2)))];sp=f.length<4?', cada '+f.join(' / ')+' m':''}
+ I.append(el('b',g.e+' · ø '+DC[g.d][0]),el('div',`${g.k||TX[g.t]} · ${N[n]}`),el('div',`${g.n} ${g.n==1?'pieza':'piezas'} de ${g.l.toFixed(2)} m${sp}`),el('div','En plano: '+g.r),el('div',AI.s[g.s],'m'));
+ const F=AC[n].filter(q=>q.e==g.e),R={};F.forEach(q=>{const k=(q.k||TX[q.t])+' ø '+DC[q.d][0];R[k]=(R[k]||0)+q.n});const u=document.createElement('ul');Object.entries(R).sort().forEach(([k,c])=>u.append(el('li',`${k}: ${c}`)));I.append(el('div','Todo el acero de '+g.e+' en este nivel:','m'),u);
+ const b=el('button',solo?'Ver todo el nivel':'Ver solo este elemento');b.onclick=()=>{solo=solo?null:{e:g.e,n};acero().then(()=>{if(solo){const B=new T.Box3();segs0(n,g.e,B);enc(B)}})};I.append(b);draw()}
+const segs0=(n,e,B)=>AC[n].filter(g=>g.e==e).forEach(g=>segs(g,(a,b,c,d,f,h)=>{B.expandByPoint(new T.Vector3(a,b,c));B.expandByPoint(new T.Vector3(d,f,h))}));
+function enc(B){const c=B.getCenter(new T.Vector3()),r=B.getSize(new T.Vector3()).length()/2,d=r/Math.sin(Math.min(cam.fov,cam.fov*cam.aspect)*Math.PI/360)*1.05;cam.position.copy(c).add(new T.Vector3(-.5,-.75,.42).normalize().multiplyScalar(d));O.target.copy(c);O.update();draw()}
+$('dl').innerHTML=Object.values(DC).map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+$('at2').innerHTML=AT.map(([c,n])=>`<label class="c" style="grid-template-columns:20px 1fr auto"><input type="checkbox" id="j-${c}" checked><span>${n}</span><span id="w-${c}"></span></label>`).join('');AT.forEach(([c])=>$('j-'+c).onchange=e=>{ao[c]=e.target.checked;acero()});
+$('ac').onclick=()=>{ver=!ver;solo=null;$('ac').setAttribute('aria-pressed',ver);$('ac').textContent=ver?'Ocultar acero':'Mostrar acero';if(ver&&$('h').value-$('d').value>2){$('d').value=$('h').value=8;upd();view('d3')}else upd()};
+$('cc').onclick=()=>{con=!con;$('cc').setAttribute('aria-pressed',con);upd()};
+let dn=null;R.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);R.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;const r=R.domElement.getBoundingClientRect(),y=new T.Raycaster();y.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
+ if(AR&&AR.modo){const h=y.intersectObjects(G.filter(g=>g.visible).map(g=>g.children[0]),false)[0];if(h)AR.marcar(E[h.object.userData.id[h.faceIndex]],h.point.clone().sub(h.object.parent.position),h.face.normal,h.object.parent);return}
+ if(ver){const M=AG.filter(m=>m.isInstancedMesh);if(!M.length)return;for(const[dx,dy]of[[0,0],[3,0],[-3,0],[0,3],[0,-3],[7,0],[-7,0],[0,7],[0,-7]]){y.setFromCamera(new T.Vector2((e.clientX+dx-r.left)/r.width*2-1,1-(e.clientY+dy-r.top)/r.height*2),cam);const k=y.intersectObjects(M,false)[0];if(k){const u=k.object.userData;pickA(u.L[u.id[k.instanceId]],u.n);return}}pick(null);return}
+ const h=y.intersectObjects(G.filter(g=>g.visible).map(g=>g.children[0]),false)[0];h?pick(E[h.object.userData.id[h.faceIndex]],h.object.parent):pick(null)});
+N.forEach((n,i)=>{for(const s of['d','h'])$(s).add(new Option(n,i))});$('h').value=N.length-1;
+$('cs').innerHTML=C.map(([c,n,k])=>`<label class="c"><input type="checkbox" id="k-${c}" checked><i style="background:${k}"></i><span>${n}</span><span id="q-${c}"></span></label>`).join('');
+C.forEach(([c])=>$('k-'+c).onchange=e=>{on[c]=e.target.checked;upd()});
+$('d').onchange=()=>{solo=null;if(+$('h').value<+$('d').value)$('h').value=$('d').value;upd();view('d3')};$('h').onchange=()=>{solo=null;if(+$('h').value<+$('d').value)$('d').value=$('h').value;upd();view('d3')};
+$('s1').onclick=()=>{solo=null;$('h').value=$('d').value;upd();view('d3')};$('s2').onclick=()=>{solo=null;$('d').value=0;$('h').value=N.length-1;$('ex').value=0;upd();view('d3')};
+$('ex').oninput=upd;$('ex').onchange=()=>view('d3');$('b3').onclick=()=>view('d3');$('bp').onclick=()=>view('p');$('bf').onclick=()=>view('f');$('bl').onclick=()=>view('l');
+$('bx').onclick=()=>{tr=!tr;$('bx').setAttribute('aria-pressed',tr);upd()};
+let AR=null;const carga=async L=>{if(!AI)AI=await(await fetch('acero-indice.json')).json();await Promise.all(L.map(async n=>{if(!AC[n]&&AI.f.includes(n))AC[n]=await(await fetch('acero-'+n+'.json')).json()}));return AC};
+let prev=null;const vista=m=>{if(m){if(!prev)prev={...on,_c:con,_v:ver};ver=false;con=true;const oc=m=='pared'?['lig','losa','ens','chata','viga','rampa','jard','esc']:['viga','muro','col','pant'];C.forEach(([c])=>on[c]=!oc.includes(c));if(+$('h').value!=+$('d').value)$('h').value=$('d').value}else if(prev){C.forEach(([c])=>on[c]=prev[c]);con=prev._c;ver=prev._v;prev=null}C.forEach(([c])=>$('k-'+c).checked=on[c]);$('ac').setAttribute('aria-pressed',ver);$('ac').textContent=ver?'Ocultar acero':'Mostrar acero';$('cc').setAttribute('aria-pressed',con);upd();view('d3')};
+AR=initAR({T,N,DC,TX,AT,ty,segs,geo,E:()=>E,carga,fuente:i=>AI.s[i],vista,draw,nivel:n=>{const L=n==6?[5,6]:[n,n];$('d').value=L[0];$('h').value=L[1];upd();view('d3')}});
+fetch('modelo.json').then(r=>r.json()).then(j=>{E=j;E.forEach((e,i)=>e.i=i);build();$('ld').remove();bg();size();upd();view('d3');window.__ok=1}).catch(e=>{$('ld').textContent='No se pudo cargar el modelo. Recarga la página.';console.error(e)});
+}</script></body></html>
