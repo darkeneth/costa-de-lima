@@ -26,7 +26,7 @@ function suelo(x,y,z){let b=null;for(const[a,c]of PIE){for(const[,t]of tramos(x+
 const RO=Array.from({length:8},(_,i)=>[Math.cos(i*Math.PI/4)*RAD,Math.sin(i*Math.PI/4)*RAD]).concat([[0,0]]);
 const libre=(x,y,z)=>!RO.some(([a,b])=>tramos(x+a,y+b,z).some(t=>t[0]<z+1.65&&t[1]>z+PASO+.03));
 // ---- estado
-const S={on:false,x:0,y:0,z:0,oz:0,g:0,c:0,te:new Set(),pa:[0,0],atr:false,inv:lee('cdl-inv',true),ac:false,n:-1};let H=null,ant=null,uz=0;
+const S={on:false,x:0,y:0,z:0,oz:0,g:0,c:0,te:new Set(),pa:[0,0],atr:false,inv:lee('cdl-inv2',false),ac:false,n:-1};let H=null,ant=null,uz=0;
 const puede=(x,y)=>{if(S.atr)return S.z;const s=suelo(x,y,S.z);return s!=null&&s>=S.z-CAIDA&&libre(x,y,s)?s:null};
 function ir(i){let[x,y,g]=SAL(i),z=NV[i][0];
  // si el punto cae en un muro o un vacío, busca el lugar libre más cercano
@@ -48,7 +48,7 @@ function mandos(){const w=el('div');w.id='cm';const a=el('div',null,'a'),niv=el(
  const bt=(s,v,f)=>{const q=el('button',s);if(v!=null)q.setAttribute('aria-pressed',v);q.onclick=()=>{const r=f();if(r!=null)q.setAttribute('aria-pressed',r);q.blur()};a.append(q);return q};
  bt('Acero',S.ac,()=>{S.ac=!S.ac;capas(S.n);return S.ac});
  bt('Atravesar muros',S.atr,()=>{S.atr=!S.atr;if(!S.atr){const s=suelo(S.x,S.y,S.z);if(s==null||s<S.z-CAIDA||!libre(S.x,S.y,s))ir(actual())}te();return S.atr});
- bt('Cámara invertida',S.inv,()=>{S.inv=!S.inv;gua('cdl-inv',S.inv);return S.inv});
+ bt('Cámara invertida',S.inv,()=>{S.inv=!S.inv;gua('cdl-inv2',S.inv);return S.inv});
  bt('Salir',null,sal).className='x';
  const pc=el('span',null,'pc'),te=()=>pc.textContent='W A S D: caminar. Arrastra: mirar. Shift: rápido.'+(S.atr?' E / Q: subir y bajar.':' Esc: salir.');te();t.append(b,pc);
  j.append(pa);let id=null;const mv=e=>{const r=j.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;const h=Math.max(1,Math.hypot(x,y));x/=h;y/=h;S.pa=[x,y];pa.style.transform=`translate(${x*38}px,${y*38}px)`},fi=e=>{if(e.pointerId!=id)return;id=null;S.pa=[0,0];pa.style.transform=''};j.onpointerdown=e=>{id=e.pointerId;try{j.setPointerCapture(id)}catch(_){}mv(e);e.preventDefault()};j.onpointermove=e=>{if(e.pointerId==id)mv(e)};j.onpointerup=j.onpointercancel=fi;
